@@ -1,1 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TONTOK — TON Chain Token Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#060b14;--bg2:#0d1520;--bg3:#111d2e;
+  --accent:#00d4ff;--accent2:#7b4fff;
+  --green:#00e676;--red:#ff4757;
+  --text:#e8f4ff;--text2:#7a9ab8;
+  --border:#1a2d42;
+}
+body{background:var(--bg);color:var(--text);font-family:'Outfit',sans-serif;font-size:14px;overflow-x:hidden;min-height:100vh}
 
+/* NAVBAR */
+.navbar{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;background:rgba(6,11,20,.97);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100;backdrop-filter:blur(12px)}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none}
+.logo-icon{width:34px;height:34px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:18px}
+.logo-text{font-family:'Space Mono',monospace;font-size:17px;font-weight:700;color:var(--text)}
+.logo-text span{color:var(--accent)}
+.nav-links{display:flex;gap:4px}
+.nav-link{padding:6px 14px;border-radius:6px;font-size:13px;color:var(--text2);cursor:pointer;transition:all .2s;text-decoration:none}
+.nav-link:hover,.nav-link.active{background:var(--bg3);color:var(--text)}
+.nav-right{display:flex;align-items:center;gap:10px}
+.lang-btn{padding:5px 12px;border:1px solid var(--border);border-radius:6px;font-size:12px;font-weight:500;cursor:pointer;background:none;color:var(--text2);transition:all .2s}
+.lang-btn.active{border-color:var(--accent);color:var(--accent)}
+.connect-btn{padding:8px 18px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:8px;font-size:13px;font-weight:600;color:#000;cursor:pointer;border:none}
+
+/* TICKER */
+.ticker-wrap{background:linear-gradient(90deg,rgba(0,212,255,.06),rgba(123,79,255,.06));border-bottom:1px solid var(--border);padding:9px 0;overflow:hidden;white-space:nowrap}
+@keyframes ticker{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+.ticker-inner{display:inline-flex;animation:ticker 25s linear infinite}
+.ticker-item{padding:0 28px;font-family:'Space Mono',monospace;font-size:11px}
+.up{color:var(--green)}.dn{color:var(--red)}
+
+/* STATS BAR */
+.stats-bar{display:flex;align-items:center;gap:32px;padding:10px 24px;border-bottom:1px solid var(--border);background:var(--bg2)}
+.stat-item{display:flex;align-items:center;gap:8px}
+.stat-label{font-size:11px;color:var(--text2);text-transform:uppercase;letter-spacing:.08em}
+.stat-val{font-family:'Space Mono',monospace;font-size:13px;color:var(--accent)}
+.stat-change{font-size:11px}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.pulse{width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 1.5s infinite;display:inline-block;margin-right:6px}
+
+/* FILTERS */
+.filters{padding:14px 24px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.filter-tab{padding:6px 16px;border-radius:20px;font-size:12px;font-weight:500;cursor:pointer;border:1px solid var(--border);color:var(--text2);background:none;transition:all .2s;white-space:nowrap}
+.filter-tab.active{background:var(--accent);border-color:var(--accent);color:#000;font-weight:700}
+.filter-tab:hover:not(.active){border-color:var(--accent);color:var(--accent)}
+.search-box{margin-left:auto;display:flex;align-items:center;gap:8px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:7px 12px}
+.search-box input{background:none;border:none;outline:none;color:var(--text);font-size:13px;width:180px}
+.search-box input::placeholder{color:var(--text2)}
+
+/* MAIN LAYOUT */
+.main{display:grid;grid-template-columns:1fr 300px;min-height:calc(100vh - 180px)}
+
+/* TOKEN TABLE */
+.token-section{padding:0 20px 40px;border-right:1px solid var(--border)}
+.table-header{display:grid;grid-template-columns:36px 2fr 1fr 1fr 1fr 1fr 90px;gap:8px;padding:12px 8px 8px;border-bottom:1px solid var(--border);font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:.07em}
+.token-row{display:grid;grid-template-columns:36px 2fr 1fr 1fr 1fr 1fr 90px;gap:8px;padding:11px 8px;border-bottom:1px solid rgba(26,45,66,.5);align-items:center;cursor:pointer;transition:background .15s;border-radius:6px}
+.token-row:hover{background:var(--bg3)}
+.rank{font-family:'Space Mono',monospace;font-size:12px;color:var(--text2);text-align:center}
+.token-info{display:flex;align-items:center;gap:10px}
+.token-icon{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.token-name{font-size:13px;font-weight:600}
+.token-sym{font-size:11px;color:var(--text2);font-family:'Space Mono',monospace}
+.price{font-family:'Space Mono',monospace;font-size:12px}
+.change{font-family:'Space Mono',monospace;font-size:12px;font-weight:700}
+.mcap,.vol{font-size:12px;color:var(--text2);font-family:'Space Mono',monospace}
+.badge-wrap{display:flex;gap:4px}
+.badge{font-size:10px;padding:2px 7px;border-radius:4px;font-weight:600}
+.b-safe{background:rgba(0,230,118,.1);color:var(--green);border:1px solid rgba(0,230,118,.2)}
+.b-warn{background:rgba(255,165,0,.1);color:#ffa500;border:1px solid rgba(255,165,0,.2)}
+.b-new{background:rgba(0,212,255,.1);color:var(--accent);border:1px solid rgba(0,212,255,.2)}
+
+/* SPONSORED ROW */
+.sponsored-row{margin:14px 0;padding:12px 16px;background:linear-gradient(90deg,rgba(123,79,255,.08),rgba(0,212,255,.06));border:1px solid rgba(123,79,255,.2);border-radius:10px;display:flex;align-items:center;gap:16px}
+.sp-tag{font-size:10px;color:var(--text2);white-space:nowrap}
+.sp-title{font-size:13px;font-weight:600}
+.sp-sub{font-size:11px;color:var(--text2)}
+.sp-btn{padding:6px 16px;background:var(--accent2);border:none;border-radius:6px;color:#fff;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;margin-left:auto}
+
+/* SIDEBAR */
+.sidebar{padding:16px 14px;display:flex;flex-direction:column;gap:14px}
+.widget-title{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:var(--text2);margin-bottom:8px;font-weight:600}
+.widget-card{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:12px}
+
+.whale-item{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid rgba(26,45,66,.5)}
+.whale-item:last-child{border-bottom:none}
+.whale-text{flex:1}
+.whale-action{font-size:12px;font-weight:500}
+.whale-time{font-size:10px;color:var(--text2)}
+.whale-amount{font-size:12px;font-family:'Space Mono',monospace;font-weight:700}
+
+.new-item{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid rgba(26,45,66,.5)}
+.new-item:last-child{border-bottom:none}
+.new-icon{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0}
+.new-name{font-size:12px;font-weight:600}
+.new-meta{font-size:10px;color:var(--text2)}
+
+.gauge-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+.gauge-label{font-size:11px;color:var(--text2)}
+.gauge-val{font-size:11px;font-weight:600}
+.gauge-bar{height:3px;background:rgba(255,255,255,.06);border-radius:2px;margin-bottom:8px;overflow:hidden}
+.gauge-fill{height:100%;border-radius:2px}
+
+.ad-banner{background:linear-gradient(135deg,rgba(123,79,255,.12),rgba(0,212,255,.08));border:1px solid rgba(123,79,255,.25);border-radius:10px;padding:12px;text-align:center}
+.ad-label{font-size:10px;color:var(--text2);margin-bottom:5px}
+.ad-title{font-size:13px;font-weight:700;margin-bottom:3px}
+.ad-sub{font-size:11px;color:var(--text2);margin-bottom:8px}
+.ad-cta{display:inline-block;padding:5px 16px;background:var(--accent2);border-radius:6px;font-size:11px;font-weight:600;color:#fff;cursor:pointer}
+
+@media(max-width:900px){
+  .main{grid-template-columns:1fr}
+  .sidebar{display:none}
+  .nav-links{display:none}
+  .table-header,.token-row{grid-template-columns:28px 2fr 1fr 1fr}
+  .mcap,.vol,.badge-wrap{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+  <a class="logo" href="#">
+    <div class="logo-icon">🚀</div>
+    <div class="logo-text">TON<span>TOK</span></div>
+  </a>
+  <div class="nav-links">
+    <a class="nav-link active" href="#">Trending</a>
+    <a class="nav-link" href="#">New Listings</a>
+    <a class="nav-link" href="#">Explore</a>
+    <a class="nav-link" href="#">Whale Tracker</a>
+    <a class="nav-link" href="#">List Token</a>
+  </div>
+  <div class="nav-right">
+    <button class="lang-btn active" onclick="setLang('en')">🇬🇧 EN</button>
+    <button class="lang-btn" onclick="setLang('ru')">🇷🇺 RU</button>
+    <button class="connect-btn">Connect Wallet</button>
+  </div>
+</nav>
+
+<!-- TICKER -->
+<div class="ticker-wrap">
+  <div class="ticker-inner">
+    <span class="ticker-item up">TDOG +291.0% ▲</span>
+    <span class="ticker-item up">BOLT +184.2% ▲</span>
+    <span class="ticker-item up">FISH +128.3% ▲</span>
+    <span class="ticker-item up">STON +67.8% ▲</span>
+    <span class="ticker-item dn">NOVA -31.7% ▼</span>
+    <span class="ticker-item dn">SCALE -12.4% ▼</span>
+    <span class="ticker-item up">PUNK +44.5% ▲</span>
+    <span class="ticker-item up">MOON +340.0% ▲</span>
+    <span class="ticker-item up">TDOG +291.0% ▲</span>
+    <span class="ticker-item up">BOLT +184.2% ▲</span>
+    <span class="ticker-item up">FISH +128.3% ▲</span>
+    <span class="ticker-item up">STON +67.8% ▲</span>
+    <span class="ticker-item dn">NOVA -31.7% ▼</span>
+    <span class="ticker-item dn">SCALE -12.4% ▼</span>
+    <span class="ticker-item up">PUNK +44.5% ▲</span>
+    <span class="ticker-item up">MOON +340.0% ▲</span>
+  </div>
+</div>
+
+<!-- STATS BAR -->
+<div class="stats-bar">
+  <div class="stat-item"><span class="pulse"></span><span class="stat-label">TON Price</span><span class="stat-val">$1.58</span><span class="stat-change up">+3.2%</span></div>
+  <div class="stat-item"><span class="stat-label">24h Transactions</span><span class="stat-val">847K</span></div>
+  <div class="stat-item"><span class="stat-label">Active Tokens</span><span class="stat-val">2,341</span></div>
+  <div class="stat-item"><span class="stat-label">Total Volume</span><span class="stat-val">$48.2M</span></div>
+</div>
+
+<!-- FILTERS -->
+<div class="filters">
+  <button class="filter-tab active">🔥 Trending</button>
+  <button class="filter-tab">⚡ New</button>
+  <button class="filter-tab">🚀 Gainers</button>
+  <button class="filter-tab">💀 Losers</button>
+  <button class="filter-tab">💎 Safe</button>
+  <button class="filter-tab">🐳 Whale Activity</button>
+  <div class="search-box">
+    <span style="color:var(--text2)">🔍</span>
+    <input placeholder="Search token...">
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+  <!-- TOKEN TABLE -->
+  <div class="token-section">
+    <div class="table-header">
+      <div>#</div><div>Token</div><div>Price</div><div>24h</div><div>Market Cap</div><div>Volume</div><div>Security</div>
+    </div>
+
+    <div class="token-row">
+      <div class="rank">1</div>
+      <div class="token-info"><div class="token-icon" style="background:linear-gradient(135deg,#ff6b35,#f7c59f)">🐕</div><div><div class="token-name">TON Dog</div><div class="token-sym">TDOG</div></div></div>
+      <div class="price">$0.00847</div>
+      <div class="change up">+291.0%</div>
+      <div class="mcap">$8.4M</div>
+      <div class="vol">$2.1M</div>
+      <div class="badge-wrap"><span class="badge b-safe">✓ Safe</span></div>
+    </div>
+
+    <div class="token-row">
+      <div class="rank">2</div>
+      <div class="token-info"><div class="token-icon" style="background:linear-gradient(135deg,#00d4ff,#0099cc)">⚡</div><div><div class="token-name">Bolt Finance</div><div class="token-sym">BOLT</div></div></div>
+      <div class="price">$0.1234</div>
+      <div class="change up">+184.2%</div>
+      <div class="mcap">$12.7M</div>
+      <div class="vol">$4.8M</div>
+      <div class="badge-wrap"><span class="badge b-safe">✓ Safe</span></div>
+    </div>
+
+    <div class="token-row">
+      <div class="rank">3</div>
+      <div class="token-info"><div class="token-icon" style="background:linear-gradient(135deg,#7b4fff,#c77dff)">🐟</div><div><div class="token-name">TON Fish</div><div class="token-sym">FISH</div></div></div>
+      <div class="price">$0.00023</div>
+      <div class="change up">+128.3%</div>
+      <div class="mcap">$3.2M</div>
+      <div class="vol">$890K</div>
+      <div class="badge-wrap"><span class="badge b-new">🆕 New</span></div>
+    </div>
+
+    <div class="token-row">
+      <div class="rank">4</div>
+      <div class="token-info"><div class="token-icon" style="background:linear-gradient(135deg,#00e676,#00695c)">🏄</div><div><div class="token-name">Stonks</div><div class="token-sym">STON</div></div></div>
+      <div class="price">$0.0456</div>
+      <div class="change up">+67.8%</div>
+      <div class="mcap">$5.9M</div>
+      <div class="vol">$1.3M</div>
+      <div class="badge-wrap"><span class="badge b-safe">✓ Safe</span></div>
+    </div>
+
+    <div class="token-row">
+      <div class="rank">5</div>
+      <div class="token-info"><div class="token-icon" style="background:linear-gradient(135deg,#ffd700,#ff8c00)">🤖</div><div><div class="token-name">TON Punk</div><div class="token-sym">PUNK</div></div></div>
+      <div class="price">$0.00712</div>
+      <div class="change up">+44.5%</div>
+      <div class="mcap">$2.1M</div>
+      <div class="vol">$567K</div>
+      <div class="badge-wrap"><span class="badge b-warn">⚠ Caution</span></div>
+    </div>
+
+    <div class="token-row">
+      <div class="rank">6</div>
+      <div class="token-info"><div class="token-icon" style="background:linear-gradient(135deg,#ff4757,#c0392b)">🌊</div><div><div class="token-name">Nova Protocol</div><div class="token-sym">NOVA</div></div></div>
+      <div class="price">$0.00189</div>
+      <div class="change dn">-31.7%</div>
+      <div class="mcap">$780K</div>
+      <div class="vol">$234K</div>
+      <div class="badge-wrap"><span class="badge b-warn">⚠ Caution</span></div>
+    </div>
+
+    <div class="token-row">
+      <div class="rank">7</div>
+      <div class="token-info"><div class="token-icon" style="background:linear-gradient(135deg,#667eea,#764ba2)">🎭</div><div><div class="token-name">Meme Scale</div><div class="token-sym">SCALE</div></div></div>
+      <div class="price">$0.00034</div>
+      <div class="change dn">-12.4%</div>
+      <div class="mcap">$420K</div>
+      <div class="vol">$98K</div>
+      <div class="badge-wrap"><span class="badge b-new">🆕 New</span></div>
+    </div>
+
+    <!-- SPONSORED -->
+    <div class="sponsored-row">
+      <div class="sp-tag">📢 SPONSORED</div>
+      <div><div class="sp-title">🚀 DegenLaunch — First TON Launchpad · IDO starts now!</div><div class="sp-sub">Whitelist closes in 48h · Community: 45K members</div></div>
+      <button class="sp-btn">View →</button>
+    </div>
+
+    <div class="token-row">
+      <div class="rank">8</div>
+      <div class="token-info"><div class="token-icon" style="background:linear-gradient(135deg,#00d4ff,#7b4fff)">🌙</div><div><div class="token-name">MoonRocket</div><div class="token-sym">MOON</div></div></div>
+      <div class="price">$0.00012</div>
+      <div class="change up">+340.0%</div>
+      <div class="mcap">$120K</div>
+      <div class="vol">$45K</div>
+      <div class="badge-wrap"><span class="badge b-new">🆕 New</span></div>
+    </div>
+
+    <div class="token-row">
+      <div class="rank">9</div>
+      <div class="token-info"><div class="token-icon" style="background:linear-gradient(135deg,#ff6b35,#ffd700)">🔥</div><div><div class="token-name">HotDog TON</div><div class="token-sym">HDT</div></div></div>
+      <div class="price">$0.00089</div>
+      <div class="change up">+92.4%</div>
+      <div class="mcap">$890K</div>
+      <div class="vol">$312K</div>
+      <div class="badge-wrap"><span class="badge b-safe">✓ Safe</span></div>
+    </div>
+
+    <div class="token-row">
+      <div class="rank">10</div>
+      <div class="token-info"><div class="token-icon" style="background:linear-gradient(135deg,#00e676,#00acc1)">🌿</div><div><div class="token-name">GreenTON</div><div class="token-sym">GTON</div></div></div>
+      <div class="price">$0.00456</div>
+      <div class="change up">+82.1%</div>
+      <div class="mcap">$2.3M</div>
+      <div class="vol">$678K</div>
+      <div class="badge-wrap"><span class="badge b-safe">✓ Safe</span></div>
+    </div>
+
+  </div>
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="ad-banner">
+      <div class="ad-label">📢 ADVERTISEMENT</div>
+      <div class="ad-title">TokenX Presale</div>
+      <div class="ad-sub">TON's fastest growing DeFi protocol. Whitelist is open!</div>
+      <div class="ad-cta">Join Now →</div>
+    </div>
+
+    <div class="widget-card">
+      <div class="widget-title">🐋 Whale Activity</div>
+      <div class="whale-item">
+        <div style="font-size:18px">🐋</div>
+        <div class="whale-text"><div class="whale-action up">Bought TDOG</div><div class="whale-time">2 min ago</div></div>
+        <div class="whale-amount up">+$84K</div>
+      </div>
+      <div class="whale-item">
+        <div style="font-size:18px">🐳</div>
+        <div class="whale-text"><div class="whale-action dn">Sold BOLT</div><div class="whale-time">8 min ago</div></div>
+        <div class="whale-amount dn">-$210K</div>
+      </div>
+      <div class="whale-item">
+        <div style="font-size:18px">🐋</div>
+        <div class="whale-text"><div class="whale-action up">Bought FISH</div><div class="whale-time">15 min ago</div></div>
+        <div class="whale-amount up">+$45K</div>
+      </div>
+      <div class="whale-item">
+        <div style="font-size:18px">🐳</div>
+        <div class="whale-text"><div class="whale-action up">Bought STON</div><div class="whale-time">24 min ago</div></div>
+        <div class="whale-amount up">+$130K</div>
+      </div>
+    </div>
+
+    <div class="widget-card">
+      <div class="widget-title">⚡ Recently Listed</div>
+      <div class="new-item">
+        <div class="new-icon" style="background:linear-gradient(135deg,#00d4ff,#7b4fff)">🌙</div>
+        <div style="flex:1"><div class="new-name">MoonRocket</div><div class="new-meta">3 min ago · $12K MC</div></div>
+        <div style="font-size:11px;font-weight:700;color:var(--accent)">NEW</div>
+      </div>
+      <div class="new-item">
+        <div class="new-icon" style="background:linear-gradient(135deg,#ff6b35,#ffd700)">🔥</div>
+        <div style="flex:1"><div class="new-name">HotDog TON</div><div class="new-meta">11 min ago · $8K MC</div></div>
+        <div style="font-size:11px;font-weight:700;color:var(--green)">+340%</div>
+      </div>
+      <div class="new-item">
+        <div class="new-icon" style="background:linear-gradient(135deg,#00e676,#00acc1)">🌿</div>
+        <div style="flex:1"><div class="new-name">GreenTON</div><div class="new-meta">28 min ago · $45K MC</div></div>
+        <div style="font-size:11px;font-weight:700;color:var(--green)">+82%</div>
+      </div>
+    </div>
+
+    <div class="widget-card">
+      <div class="widget-title">🔐 Security Score — BOLT</div>
+      <div class="gauge-row"><div class="gauge-label">Contract Verified</div><div class="gauge-val up">98</div></div>
+      <div class="gauge-bar"><div class="gauge-fill" style="width:98%;background:var(--green)"></div></div>
+      <div class="gauge-row"><div class="gauge-label">Liquidity Lock</div><div class="gauge-val up">85</div></div>
+      <div class="gauge-bar"><div class="gauge-fill" style="width:85%;background:var(--green)"></div></div>
+      <div class="gauge-row"><div class="gauge-label">Holder Distribution</div><div class="gauge-val" style="color:#ffa500">62</div></div>
+      <div class="gauge-bar"><div class="gauge-fill" style="width:62%;background:#ffa500"></div></div>
+      <div class="gauge-row"><div class="gauge-label">Honeypot Risk</div><div class="gauge-val up">91</div></div>
+      <div class="gauge-bar"><div class="gauge-fill" style="width:91%;background:var(--green)"></div></div>
+      <div style="margin-top:8px;padding:7px;background:rgba(0,230,118,.08);border-radius:6px;border:1px solid rgba(0,230,118,.2);font-size:11px;color:var(--green);text-align:center;font-weight:700">✓ Overall Score: 84/100 — Safe</div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.querySelectorAll('.filter-tab').forEach(tab=>{
+  tab.addEventListener('click',()=>{
+    document.querySelectorAll('.filter-tab').forEach(t=>t.classList.remove('active'));
+    tab.classList.add('active');
+  });
+});
+document.querySelectorAll('.nav-link').forEach(link=>{
+  link.addEventListener('click',e=>{
+    e.preventDefault();
+    document.querySelectorAll('.nav-link').forEach(l=>l.classList.remove('active'));
+    link.classList.add('active');
+  });
+});
+function setLang(lang){
+  document.querySelectorAll('.lang-btn').forEach(b=>b.classList.remove('active'));
+  event.target.classList.add('active');
+}
+</script>
+</body>
+</html>
